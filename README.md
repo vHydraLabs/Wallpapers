@@ -36,9 +36,3 @@ The Kotlin source is under `app/src/main/java/studio/wallpapers`. Compose render
 ## License
 
 The original Wallpapers source is available under the [MIT License](LICENSE). Libre Caslon Text is distributed under the [SIL Open Font License 1.1](app/src/main/assets/fonts/Caslon-OFL.txt). The AndroidX Material 3 motion tokens and the Gradle wrapper use the [Apache License 2.0](app/src/main/assets/licenses/AndroidX-Material3.txt).
-
-## Publish a version
-
-Keep the signed APK outside the source branch. Add the release notes as `releases/vX.Y.Z.md` on `main`, then create a `publish/vX.Y.Z` branch from that revision. Make one staging commit with the gzip-compressed APK in `distribution/wallpapers.apk.gz` and its SHA-256 checksum in `distribution/SHA256SUMS`. The checksum should name the uncompressed file `wallpapers-X.Y.Z-debug.apk`.
-
-Pushing the staging branch runs the release workflow. It verifies the checksum, Android signature, package ID and version, then publishes the APK and checksum on a GitHub Release tagged at the source revision.
