@@ -27,14 +27,12 @@ import androidx.compose.ui.unit.dp
 import studio.wallpapers.glass.Backdrop
 import studio.wallpapers.glass.FrostedBackdrop
 import studio.wallpapers.glass.LocalSurfaceInk
+import studio.wallpapers.ui.LocalControls
 
-internal val HyperAccent = Color(0xffa7c5f4)
-private val Graphite = Color(0xff272729)
-private val Panel = Color(0xff1e1e20)
 
 @Composable
 internal fun HyperSurface(
-    scene: Backdrop, modifier: Modifier, onClick: (() -> Unit)?, content: @Composable BoxScope.() -> Unit
+    scene: Backdrop, modifier: Modifier, onClick: (() -> Unit)?, primary: Boolean, content: @Composable BoxScope.() -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -42,7 +40,8 @@ internal fun HyperSurface(
         spring(dampingRatio = 1f, stiffness = 620f), label = "HyperOS touch")
     var contact by remember { mutableStateOf(Offset.Unspecified) }
     val isButton = onClick != null
-    val shape = RoundedCornerShape(if (isButton) 16.dp else 24.dp)
+    val palette = LocalControls.current
+    val shape = if (isButton) RoundedCornerShape(50) else RoundedCornerShape(29.dp)
     val touch = if (onClick == null) Modifier else Modifier.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -58,15 +57,17 @@ internal fun HyperSurface(
         scaleY = scaleX
         this.shape = shape
         clip = true
-    }.border(.5.dp, Color.White.copy(alpha = .09f), shape), contentAlignment = Alignment.Center) {
-        FrostedBackdrop(scene, radius = if (isButton) 10.dp else 16.dp,
-            tint = if (isButton) Graphite else Panel, opacity = if (isButton) .66f else .78f)
+    }.border(.7.dp, Brush.linearGradient(listOf(Color.White.copy(alpha=.36f),
+        palette.secondaryText.copy(alpha=.08f), Color.White.copy(alpha=.20f))), shape), contentAlignment = Alignment.Center) {
+        FrostedBackdrop(scene, radius = if (isButton) 18.dp else 25.dp,
+            tint = if (primary) palette.primary else palette.panel,
+            opacity = if (primary) .94f else if (isButton) .68f else .83f, adaptToContent = !primary)
         if (isButton) {
             Spacer(Modifier.matchParentSize().drawWithCache {
                 val reach = size.minDimension.coerceAtLeast(1f) * 1.35f
                 val light = Brush.radialGradient(listOf(Color.White, Color.Transparent), center = Offset.Zero, radius = reach)
                 onDrawBehind {
-                    val strength = pressure.value * .20f
+                    val strength = pressure.value * .34f
                     if (strength > 0f) {
                         val at = if (contact.isSpecified) contact else center
                         translate(at.x, at.y) { drawCircle(light, radius = reach, center = Offset.Zero, alpha = strength) }
@@ -74,6 +75,6 @@ internal fun HyperSurface(
                 }
             })
         }
-        CompositionLocalProvider(LocalSurfaceInk provides Color(0xfff6f5f3)) { content() }
+        CompositionLocalProvider(LocalSurfaceInk provides if (primary) palette.onPrimary else palette.text) { content() }
     }
 }

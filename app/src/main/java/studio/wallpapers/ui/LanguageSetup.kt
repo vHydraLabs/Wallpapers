@@ -38,7 +38,7 @@ internal fun LanguageSetup(model: LibraryModel, canCancel: Boolean) {
             horizontalAlignment = Alignment.CenterHorizontally) {
             Label("Wallpapers", 28.sp, weight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
-            Label(strings.getString(R.string.choose_language), 18.sp, Muted)
+            Label(strings.getString(R.string.choose_language), 18.sp, LocalControls.current.secondaryText)
             Spacer(Modifier.height(24.dp))
             AppSurface(scene, Modifier.fillMaxWidth(), followsFinger = false) {
                 Column {
@@ -48,17 +48,17 @@ internal fun LanguageSetup(model: LibraryModel, canCancel: Boolean) {
                             .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween) {
                             Label(title)
-                            if (choice == tag) Glyph(Symbol.Check, size = 18.dp)
+                            if (choice == tag) Glyph(Symbol.Check, size = 18.dp, tint=LocalControls.current.primary)
                         }
                     }
                 }
             }
             Spacer(Modifier.height(20.dp))
-            AppSurface(scene, Modifier.height(48.dp), onClick = { model.chooseLanguage(choice) }) {
+            AppSurface(scene, Modifier.height(48.dp), onClick = { model.chooseLanguage(choice) }, primary=true) {
                 Label(strings.getString(R.string.continue_setup), modifier = Modifier.padding(horizontal = 24.dp))
             }
             if (canCancel) Box(Modifier.height(48.dp).clickable { model.showLanguages(false) },
-                contentAlignment = Alignment.Center) { Label(strings.getString(R.string.cancel), color = Muted) }
+                contentAlignment = Alignment.Center) { Label(strings.getString(R.string.cancel), color = LocalControls.current.secondaryText) }
             model.message?.let { Label(it, 14.sp, maxLines = 3) }
         }
     }

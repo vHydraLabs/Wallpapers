@@ -1,0 +1,40 @@
+uniform shader sky;
+uniform float2 centerPx;
+uniform float2 radii;
+uniform float2 extent;
+uniform float3 shape; // contact-line skew, flank asymmetry, sliding strain
+
+half4 main(float2 p) {
+    float2 q = (p - centerPx) / radii;
+    float neck = .075 + .32 * shape.z;
+    float width = 1. + neck * min(q.y, 0.) + shape.y * q.y;
+    float offset = shape.x * q.y * q.y;
+    float2 v = float2((q.x - offset) / max(.45, width), q.y);
+    float m = dot(v, v);
+    if (m >= 1.) return half4(0.);
+
+    // Normal of the sessile water cap including the slope of the distorted contact line.
+    float slope = shape.y + (q.y < 0. ? neck : 0.);
+    float2 gradient = float2(v.x / width,
+        v.y - v.x * (2. * shape.x * q.y + slope * v.x) / width);
+    gradient.y *= radii.x / radii.y;
+    float3 n = normalize(float3(gradient, sqrt(max(.035, 1. - m))));
+    float3 ray = refract(float3(0., 0., -1.), n, .7502);
+    float2 lo = float2(.5);
+    float2 hi = extent - lo;
+    // The subject is well behind the glass. Its image in a bead is small and inverted.
+    float2 through = p + extent.y * 1.22 * ray.xy / max(.25, -ray.z);
+    // A pixel in a small lens covers a broad patch of the street. Integrate that
+    // footprint so that passing a lamp does not turn a whole pixel on and off.
+    float footprint = extent.y * (.050 + .055 * m) / max(1., min(radii.x, radii.y));
+    float3 transmitted = float3(sky.eval(clamp(through + footprint*float2(0., -.58), lo, hi)).rgb);
+    transmitted += float3(sky.eval(clamp(through + footprint*float2(-.50, .29), lo, hi)).rgb);
+    transmitted += float3(sky.eval(clamp(through + footprint*float2(.50, .29), lo, hi)).rgb);
+    transmitted *= .3333333;
+    float3 reflected = float3(sky.eval(clamp(p + n.xy * n.z * extent.y, lo, hi)).rgb);
+    float grazing = 1. - n.z;
+    float fresnel = .0204 + .9796 * pow(grazing, 5.);
+    float3 water = mix(transmitted, reflected, fresnel);
+    float coverage = clamp((1. - sqrt(m)) * min(radii.x, radii.y) + .12, 0., 1.);
+    return half4(half3(water * coverage), half(coverage));
+}

@@ -31,6 +31,8 @@ import studio.wallpapers.system.Destination
 
 @Composable
 fun Editor(model: LibraryModel, item: Wallpaper, aspect: Float) {
+    val colors = LocalControls.current
+    val themed = LocalAppearance.current.style != studio.wallpapers.data.SurfaceStyle.LIQUID_GLASS
     val context = androidx.compose.ui.platform.LocalContext.current
     val scene = rememberBackdrop()
     val bitmap = photo(model,item,2400)
@@ -54,7 +56,7 @@ fun Editor(model: LibraryModel, item: Wallpaper, aspect: Float) {
             .padding(horizontal=16.dp,vertical=8.dp).revealControl((-10).dp),verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.SpaceBetween) {
             AppSurface(scene,Modifier.size(46.dp),onClick=model::cancel) { Glyph(Symbol.Close,context.getString(R.string.cancel)) }
-            AppSurface(scene,Modifier.height(46.dp),onClick=if (bitmap == null) null else model::save) {
+            AppSurface(scene,Modifier.height(46.dp),onClick=if (bitmap == null) null else model::save,primary=bitmap!=null) {
                 Label(if (bitmap == null) context.getString(R.string.loading) else context.getString(R.string.save),modifier=Modifier.padding(horizontal=20.dp),shadow=true)
             }
         }
@@ -65,7 +67,7 @@ fun Editor(model: LibraryModel, item: Wallpaper, aspect: Float) {
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         BasicTextField(item.name,model::name,Modifier.weight(1f).padding(start=16.dp)
                             .focusRequester(focus).semantics { contentDescription=context.getString(R.string.name) },
-                            textStyle=TextStyle(color=Ink,fontSize=17.sp),singleLine=true,cursorBrush=SolidColor(Ink),
+                            textStyle=TextStyle(color=colors.text,fontSize=17.sp),singleLine=true,cursorBrush=SolidColor(colors.primary),
                             keyboardOptions=KeyboardOptions(imeAction=ImeAction.Done),
                             keyboardActions=KeyboardActions(onDone={naming=false}))
                         Box(Modifier.size(48.dp).clickable { naming=false },contentAlignment=Alignment.Center) {
@@ -83,6 +85,14 @@ fun Editor(model: LibraryModel, item: Wallpaper, aspect: Float) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
+                AppSurface(scene,Modifier.heightIn(min=44.dp),onClick=model::toggleDiptych) {
+                    Row(Modifier.padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Glyph(Symbol.Both,size=17.dp)
+                        Label(context.getString(if (item.homeCrop==null) R.string.split_crops else R.string.join_crops),14.sp)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 AppSurface(scene,Modifier.widthIn(max = 268.dp).fillMaxWidth().height(50.dp)) {
                     val thumb = animateFloatAsState(
                         if (item.homePreview) 1f else 0f,
@@ -90,13 +100,14 @@ fun Editor(model: LibraryModel, item: Wallpaper, aspect: Float) {
                     )
                     Row(Modifier.fillMaxSize().padding(4.dp).drawBehind {
                         val halfWidth = size.width / 2
-                        drawRoundRect(Ink.copy(alpha = .17f), Offset(halfWidth * thumb.value, 0f),
+                        drawRoundRect(if (themed) colors.tonal else Ink.copy(alpha = .17f), Offset(halfWidth * thumb.value, 0f),
                             Size(halfWidth, size.height), CornerRadius(size.height / 2))
                     },verticalAlignment=Alignment.CenterVertically) {
                         for (home in listOf(false,true)) {
                             val chosen = home==item.homePreview
                             val shape = RoundedCornerShape(50)
-                            val foreground by animateColorAsState(if (chosen) Ink else Muted, tween(180), label = "Texto del selector")
+                            val foreground by animateColorAsState(if (chosen && themed) colors.onTonal else
+                                if (chosen) colors.text else colors.secondaryText, tween(180), label = "Texto del selector")
                             Row(Modifier.weight(1f).fillMaxHeight().clip(shape)
                                 .clickable { model.mode(home) }.semantics { selected=chosen },
                                 horizontalArrangement=Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
@@ -115,10 +126,16 @@ fun Editor(model: LibraryModel, item: Wallpaper, aspect: Float) {
 fun Detail(model: LibraryModel, item: Wallpaper, aspect: Float, width: Int, height: Int) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scene = rememberBackdrop()
-    val bitmap = photo(model,item,1920)
+    val weather = studio.wallpapers.weather.isSky(item.id)
+    val bitmap = if (weather) null else photo(model,item,1920)
     Box(Modifier.fillMaxSize().background(Night)) {
         Box(Modifier.fillMaxSize().capture(scene),contentAlignment=Alignment.Center) {
-            ScreenPreview(item,bitmap,item.homePreview, Modifier.aspectRatio(aspect).then(LocalPhotoTransition.current(item.id, bitmap != null)))
+            if (weather) {
+                Box(Modifier.aspectRatio(aspect)) {
+                    WeatherSky(model, Modifier.fillMaxSize(), animate=true, id=item.id)
+                    PreviewOverlay(item.homePreview,Modifier.fillMaxSize())
+                }
+            } else ScreenPreview(item,bitmap,item.homePreview, Modifier.aspectRatio(aspect).then(LocalPhotoTransition.current(item.id, bitmap != null)))
         }
         AppSurface(scene,Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(16.dp).size(46.dp),
             onClick=model::closeDetail) { Glyph(Symbol.Close,context.getString(R.string.back)) }
@@ -127,18 +144,24 @@ fun Detail(model: LibraryModel, item: Wallpaper, aspect: Float, width: Int, heig
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=10.dp),
                 horizontalAlignment=Alignment.CenterHorizontally) {
                 Label(context.getString(R.string.set_wall),18.sp,weight=FontWeight.SemiBold,modifier=Modifier.padding(6.dp),shadow=true)
-                Destination.entries.forEach { dest ->
+                if (weather) {
+                    Row(Modifier.fillMaxWidth().height(48.dp).clickable { model.applyWeather(item.id) },
+                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                        ActionGlyph(Symbol.Weather)
+                        Label(context.getString(R.string.weather_apply),shadow=true)
+                    }
+                } else Destination.entries.forEach { dest ->
                     val glyph = when(dest) { Destination.HOME->Symbol.Home; Destination.LOCK->Symbol.Lock; Destination.BOTH->Symbol.Both }
                     Row(Modifier.fillMaxWidth().height(48.dp).clickable(onClickLabel=context.getString(R.string.set_as, context.getString(dest.label))) {
                         model.apply(item,dest,width,height)
                     },verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                        Glyph(glyph,size=20.dp); Label(context.getString(dest.label),shadow=true)
+                        ActionGlyph(glyph); Label(context.getString(dest.label),shadow=true)
                     }
-                    Spacer(Modifier.fillMaxWidth().height(.5.dp).background(Ink.copy(alpha=.22f)))
+                    Spacer(Modifier.fillMaxWidth().height(.5.dp).background(LocalControls.current.secondaryText.copy(alpha=.22f)))
                 }
                 Row(Modifier.fillMaxWidth().height(48.dp).clickable { model.edit(item) },verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                    Glyph(Symbol.Pencil,size=20.dp); Label(context.getString(R.string.edit),shadow=true)
+                    ActionGlyph(Symbol.Pencil); Label(context.getString(R.string.edit),shadow=true)
                 }
             }
         }

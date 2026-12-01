@@ -30,7 +30,7 @@ class WallpaperService(private val context: Context, private val images: Images)
         check(manager.isWallpaperSupported && manager.isSetWallpaperAllowed) {
             context.getString(R.string.policy_error)
         }
-        val bitmap = images.cropped(item, width, height)
+        val bitmap = images.cropped(item, width, height, home = dest == Destination.HOME)
         try {
             val id = try { manager.setBitmap(bitmap, null, false, dest.flags) }
                 catch (_: SecurityException) { 0 }

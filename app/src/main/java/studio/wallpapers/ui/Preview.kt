@@ -39,12 +39,13 @@ fun photo(model: LibraryModel, item: Wallpaper, edge: Int): Bitmap? {
 }
 
 @Composable
-fun Photograph(item: Wallpaper, bitmap: Bitmap?, modifier: Modifier = Modifier) {
+fun Photograph(item: Wallpaper, bitmap: Bitmap?, modifier: Modifier = Modifier, home: Boolean = false) {
     val paint = remember { Paint(Paint.FILTER_BITMAP_FLAG) }
     Canvas(modifier.clipToBounds()) {
         if (bitmap == null) return@Canvas
+        val crop = item.cropFor(home)
         val clip = frame(item.originalWidth.toFloat()/item.originalHeight, size.width / size.height,
-            item.centerX,item.centerY,item.zoom)
+            crop.x,crop.y,crop.scale)
         val w = size.width / clip.width
         val h = size.height / clip.height
         val left = -clip.left * w
@@ -59,8 +60,15 @@ fun ScreenPreview(item: Wallpaper, bitmap: Bitmap?, home: Boolean, modifier: Mod
         Spacer(modifier)
         return
     }
-    BoxWithConstraints(modifier.clipToBounds()) {
-        Photograph(item, bitmap, Modifier.fillMaxSize())
+    Box(modifier.clipToBounds()) {
+        Photograph(item, bitmap, Modifier.fillMaxSize(), home)
+        PreviewOverlay(home, Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+internal fun PreviewOverlay(home: Boolean, modifier: Modifier) {
+    BoxWithConstraints(modifier) {
         val width = maxWidth
         val height = maxHeight
         if (home) HomeLayout(width,height) else {
@@ -89,12 +97,24 @@ private data class AppIcon(val label: String,val bitmap: ImageBitmap)
 @Composable
 private fun HomeLayout(width: Dp,height: Dp) {
     val context = LocalContext.current
-    val apps by produceState(emptyList<AppIcon>(), context) {
+    val expressive = studio.wallpapers.glass.LocalAppearance.current.style ==
+        studio.wallpapers.data.SurfaceStyle.MATERIAL_EXPRESSIVE
+    val colors = LocalControls.current
+    val tile = colors.tonal.toArgb()
+    val tint = colors.onTonal.toArgb()
+    val locale = LocalConfiguration.current.locales[0]
+    val apps by produceState(emptyList<AppIcon>(), context, expressive, tile, tint, locale) {
         value = withContext(Dispatchers.IO) {
             val pm = context.packageManager
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)
                 .distinctBy { it.activityInfo.packageName }.take(8).mapNotNull {
-                    runCatching { AppIcon(it.loadLabel(pm).toString(), it.loadIcon(pm).toBitmap(96,96).asImageBitmap()) }.getOrNull()
+                    runCatching {
+                        val original = it.loadIcon(pm)
+                        val mono = if (expressive) (original as? android.graphics.drawable.AdaptiveIconDrawable)?.monochrome else null
+                        val icon = if (mono == null) original else android.graphics.drawable.AdaptiveIconDrawable(
+                            android.graphics.drawable.ColorDrawable(tile), mono.mutate().apply { setTint(tint) })
+                        AppIcon(it.loadLabel(pm).toString(), icon.toBitmap(96,96).asImageBitmap())
+                    }.getOrNull()
                 }
         }
     }
@@ -104,7 +124,7 @@ private fun HomeLayout(width: Dp,height: Dp) {
                 row.forEach { app ->
                     Column(Modifier.width(width*.22f),horizontalAlignment=Alignment.CenterHorizontally) {
                         Image(app.bitmap, null, Modifier.size(width*.14f),contentScale=ContentScale.Fit)
-                        Label(app.label, with(LocalDensity.current) { (width*.029f).toSp() },shadow=true)
+                        Label(app.label, with(LocalDensity.current) { (width*.029f).toSp() },color=Color.White,shadow=true)
                     }
                 }
             }

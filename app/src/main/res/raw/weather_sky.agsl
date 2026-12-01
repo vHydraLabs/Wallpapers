@@ -1,0 +1,139 @@
+uniform shader bank;
+uniform shader deck;
+uniform shader city;
+uniform float2 citySize;
+uniform float cityMix;
+uniform float2 tilt;
+uniform float2 extent;
+uniform float2 texSize;
+uniform float2 drift;
+uniform float convection;
+uniform float2 wake; // downward lightning leader, local wake-light envelope
+uniform float4 weather; // cloud fraction, deck thickness, fog, lightning illumination
+uniform float4 light;   // solar horizontal position, sine of solar elevation, lunar phase, lightning x
+uniform float2 lunar;   // horizontal position and sine of elevation
+
+float hash(float2 p) {
+    float3 q = fract(float3(p.xyx) * float3(.1031,.11369,.13787));
+    q += dot(q,q.yzx+19.19);
+    return fract((q.x+q.y)*q.z);
+}
+
+float branchOffset(float along, float scale, float seed) {
+    float level = along * scale;
+    float segment = floor(level);
+    return mix(hash(float2(segment,seed)),hash(float2(segment+1.,seed)),fract(level))-.5;
+}
+
+float lightningChannel(float2 uv, float origin, float aspect, float pixel) {
+    float progress = (uv.y - .34) / .38;
+    if (progress <= 0. || progress >= wake.x || abs(uv.x-origin)*aspect > .17) return 0.;
+    float seed = origin*431.;
+    float offset = .075*branchOffset(progress,4.,seed)+.032*branchOffset(progress,13.,seed)
+                 + .012*branchOffset(progress,43.,seed);
+    float distance = abs((uv.x-origin)*aspect-offset);
+    float width = mix(.0016,.0003,progress);
+    float beam = 1.-smoothstep(width,width+pixel,distance);
+    if (progress > .35 && progress < .72) {
+        float fork = (progress-.35)/.37;
+        float junction = .075*branchOffset(.35,4.,seed)+.032*branchOffset(.35,13.,seed)
+                       + .012*branchOffset(.35,43.,seed);
+        float forkDistance = abs((uv.x-origin)*aspect-junction-fork*(.09+.022*branchOffset(fork,12.,seed+7.)));
+        beam += (1.-fork)*(1.-smoothstep(.0004,.0004+pixel,forkDistance));
+    }
+    return beam*smoothstep(0.,.10,progress)*(1.-smoothstep(.80,1.,progress))
+           *smoothstep(0.,.04,wake.x-progress);
+}
+
+float3 streetAt(float2 screen, float2 aspect) {
+    float cityAspect = citySize.x/citySize.y;
+    float2 visible = min(float2(1.),float2(aspect.x/cityAspect,cityAspect/aspect.x))*.976;
+    float2 cityUv = .5+(screen-.5-tilt*.005/aspect)*visible;
+    return float3(city.eval(cityUv*citySize).rgb);
+}
+
+half4 main(float2 p) {
+    float2 aspect = float2(extent.x/extent.y,1);
+    float2 screen = p / extent;
+    if (cityMix >= 1. && weather.w == 0.) {
+        return half4(half3(streetAt(screen, aspect)), 1.);
+    }
+    float2 uv = screen - tilt*.0022/aspect;
+    float y = uv.y;
+    float alt = light.y;
+    float day = smoothstep(-.105,.20,alt);
+    float dusk = exp(-20.*abs(alt+.008));
+    float haze = smoothstep(.12,1.12,y);
+    float3 top = mix(float3(.014,.023,.066),float3(.105,.31,.57),day);
+    float3 horizon = mix(float3(.092,.115,.19),float3(.66,.79,.86),day);
+    horizon = mix(horizon,float3(.97,.58,.37),dusk*.87);
+    top += dusk*float3(.12,.061,.095);
+    float3 sky = mix(top,horizon,haze);
+    float2 solar = float2(.50+.36*light.x,.88-.76*alt);
+    float ds = length((uv-solar)*aspect);
+    float sunUp = smoothstep(-.04,.008,alt);
+    float3 sun = mix(float3(1.,.61,.34),float3(1.,.94,.79),smoothstep(.0,.25,alt));
+    sky += sun*sunUp*(.32*exp(-ds*9.)+.23*exp(-ds*32.));
+    sky += wake.y*sunUp*.075*exp(-ds*6.)*sun;
+    sky = mix(sky,sun,sunUp*(1.-smoothstep(.019,.022,ds)));
+
+    float2 field = (uv-.5)*aspect*155.;
+    float2 starCell = floor(field);
+    float seed = hash(starCell);
+    float2 starCenter = .17+.66*float2(hash(starCell+2.),hash(starCell+19.));
+    float stars = step(.955,seed)*(1.-smoothstep(.015,.12,length(fract(field)-starCenter)));
+    sky += stars*(1.-day)*(.25+.63*hash(starCell+11.))*(1.-.7*haze)*(1.+.26*wake.y);
+    float2 moon = (uv-float2(.5+.36*lunar.x,.88-.76*lunar.y))*aspect/.017;
+    float m = dot(moon,moon);
+    float phase = light.z*6.283185;
+    float lunarLit = smoothstep(-.07,.09,moon.x*sin(phase)-sqrt(max(0.,1.-m))*cos(phase));
+    float moonUp = smoothstep(-.01,.025,lunar.y);
+    sky += moonUp*(1.-.83*day)*float3(.66,.73,.81)*lunarLit*(1.-smoothstep(.95,1.03,m));
+
+    // Crop in photograph coordinates so optical texture proportions survive rotation.
+    float2 crop = min(float2(1.),float2(aspect.x*texSize.y/texSize.x,texSize.x/(aspect.x*texSize.y)));
+    float2 pos = (uv-.5)*crop+.5;
+    // Two scales of circulation lift and shear cloud detail as it crosses the view.
+    float2 parcel = pos+drift;
+    float2 wave = parcel*6.283185;
+    float2 curl = float2(sin(wave.y*1.5+convection)+.4*sin(wave.y*3.5-convection),
+                         cos(wave.x-convection)+.3*cos(wave.x*2.5+convection))*.008;
+    float farCloud = bank.eval((pos*.75+float2(.38,.05)+drift*.39)*texSize).r;
+    float nearCloud = bank.eval((parcel+curl)*texSize).r;
+    float side = bank.eval((parcel+curl+float2(-.006*light.x,-.004))*texSize).r;
+    float shelf = deck.eval((pos+drift*.69-curl*.57)*texSize).r;
+    float density = smoothstep(.045,.40,nearCloud)*smoothstep(.015,.50,weather.x);
+    float veil = smoothstep(.12,.64,farCloud)*weather.x*.54;
+    float3 shadow = mix(float3(.037,.047,.088),float3(.32,.42,.55),day);
+    float3 pearl = mix(float3(.19,.225,.30),float3(.98,.97,.925),day);
+    pearl = mix(pearl,float3(1.,.69,.53),dusk*.76);
+    sky = mix(sky,mix(shadow,pearl,farCloud),veil);
+    float relief = clamp(nearCloud+1.35*(nearCloud-side),0.,1.);
+    float3 cloud = mix(shadow,pearl,relief);
+    // Forward scattering through the thinner rim of a backlit cloud.
+    float edgeDepth = max(.0,nearCloud-.04)*5.;
+    float rim = edgeDepth*exp(-2.5*edgeDepth)*exp(-5.*ds)*sunUp;
+    cloud += sun*rim*(.85-.55*weather.y);
+    sky = mix(sky,cloud,density);
+    float3 overcast = mix(mix(float3(.028,.036,.056),float3(.135,.17,.22),day),
+                          mix(float3(.16,.185,.23),float3(.79,.83,.845),day),shelf);
+    sky = mix(sky,overcast,weather.y);
+    if (weather.z>.001) {
+        // The longer sightline near the horizon attenuates more light (Beer–Lambert).
+        float column = (.62+2.1*haze)*(.75+.38*farCloud+.18*shelf);
+        float transmission = exp(-weather.z*column);
+        float3 fogLight = mix(float3(.12,.145,.19),float3(.72,.76,.78),day);
+        sky = mix(fogLight,sky,transmission);
+    }
+    if (cityMix > .001) {
+        float3 street = streetAt(screen, aspect);
+        sky = mix(sky,street,cityMix);
+    }
+    float flash = weather.w*exp(-5.*length((uv-float2(light.w,.43))*aspect));
+    sky += flash*(.17+.42*shelf)*float3(.76,.82,1.);
+    if (weather.w>.018) {
+        sky += weather.w*lightningChannel(uv,light.w,aspect.x,1./extent.y)*float3(.78,.84,.97);
+    }
+    sky += (hash(floor(p))-.5)/320.;
+    return half4(half3(clamp(sky,0.,1.)),1.);
+}

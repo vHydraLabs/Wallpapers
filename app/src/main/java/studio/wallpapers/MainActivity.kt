@@ -5,7 +5,6 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.lifecycle.viewmodel.compose.viewModel
 import studio.wallpapers.ui.Wallpapers
 
 class MainActivity : ComponentActivity() {
@@ -59,6 +58,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.isNavigationBarContrastEnforced = false
-        setContent { Wallpapers(viewModel()) }
+        val model = androidx.lifecycle.ViewModelProvider(this)[LibraryModel::class.java]
+        if (savedInstanceState == null && intent.component?.className == "$packageName.WeatherSettingsActivity") {
+            model.openWeather()
+        }
+        setContent { Wallpapers(model) }
     }
 }

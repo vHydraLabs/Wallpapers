@@ -67,9 +67,10 @@ class Images(private val context: Context) {
         }.also { recent.put(item.id, java.lang.ref.WeakReference(it)) }
     }
 
-    suspend fun cropped(item: Wallpaper, width: Int, height: Int): Bitmap = withContext(Dispatchers.IO) {
+    suspend fun cropped(item: Wallpaper, width: Int, height: Int, home: Boolean = false): Bitmap = withContext(Dispatchers.IO) {
+        val crop = item.cropFor(home)
         val view = frame(item.originalWidth.toFloat() / item.originalHeight, width.toFloat() / height,
-            item.centerX, item.centerY, item.zoom)
+            crop.x, crop.y, crop.scale)
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(File(directory, item.fileName))) { decoder, info, _ ->
             val ratio = min(1.0, width.toDouble() / (info.size.width * view.width))
             val w = max(1, (info.size.width * ratio).roundToInt())

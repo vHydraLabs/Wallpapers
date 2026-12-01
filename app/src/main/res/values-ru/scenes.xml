@@ -1,0 +1,13 @@
+<resources>
+    <string name="night_window">Ночной дождь</string>
+    <string name="window_hint">Наклоните телефон, чтобы огни сместились за каплями.</string>
+    <string name="try_weather">Посмотреть погоду</string>
+    <string name="return_live">К местной погоде</string>
+    <string name="drizzle">Морось</string>
+    <string name="scene_day">День</string>
+    <string name="scene_night">Ночь</string>
+    <string name="split_crops">Разделить кадры</string>
+    <string name="join_crops">Связать кадры</string>
+    <string name="pair_confirm">В редакторе Android выберите для этого кадра %1$s.</string>
+    <string name="pair_partial">Обои экрана блокировки установлены. Осталось применить кадр главного экрана.</string>
+</resources>

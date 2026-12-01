@@ -1,0 +1,13 @@
+<resources>
+    <string name="night_window">Noční déšť</string>
+    <string name="window_hint">Nakloněním telefonu posuneš světla za kapkami.</string>
+    <string name="try_weather">Vyzkoušet počasí</string>
+    <string name="return_live">Zpět na místní počasí</string>
+    <string name="drizzle">Mrholení</string>
+    <string name="scene_day">Den</string>
+    <string name="scene_night">Noc</string>
+    <string name="split_crops">Oddělit výřezy</string>
+    <string name="join_crops">Propojit výřezy</string>
+    <string name="pair_confirm">V editoru Androidu vyber pro tento výřez %1$s.</string>
+    <string name="pair_partial">Tapeta zamykací obrazovky je nastavena. Zbývá nastavit plochu.</string>
+</resources>

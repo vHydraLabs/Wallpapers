@@ -1,0 +1,13 @@
+<resources>
+    <string name="night_window">Nachtregen</string>
+    <string name="window_hint">Neige das Gerät, um die Lichter hinter den Tropfen zu bewegen.</string>
+    <string name="try_weather">Wetter testen</string>
+    <string name="return_live">Zurück zum lokalen Wetter</string>
+    <string name="drizzle">Nieselregen</string>
+    <string name="scene_day">Tag</string>
+    <string name="scene_night">Nacht</string>
+    <string name="split_crops">Ausschnitte trennen</string>
+    <string name="join_crops">Ausschnitte koppeln</string>
+    <string name="pair_confirm">Wähle im Android-Editor für diesen Ausschnitt %1$s.</string>
+    <string name="pair_partial">Der Sperrbildschirm wurde festgelegt. Der Startbildschirm fehlt noch.</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="weather_title">Clima</string>
+    <string name="weather_setup_hint">Abrí Wallpapers para elegir tu ubicación</string>
+    <string name="weather_privacy">Se envía tu zona aproximada a Open-Meteo para actualizar el cielo.</string>
+    <string name="weather_use">Usar mi ubicación aproximada</string>
+    <string name="weather_refresh">Actualizar el clima</string>
+    <string name="weather_location_error">No se pudo obtener la ubicación. Activala en el teléfono y volvé a intentar.</string>
+    <string name="weather_network_error">No se pudo consultar el clima. Volvé a intentar con conexión.</string>
+    <string name="weather_denied">Permití la ubicación aproximada para usar el clima local.</string>
+    <string name="weather_settings">Ajustes de la app</string>
+    <string name="weather_updated">Clima del %1$s</string>
+    <string name="weather_clear">Despejado</string>
+    <string name="weather_cloud">Nublado</string>
+    <string name="weather_fog">Niebla</string>
+    <string name="weather_rain">Lluvia</string>
+    <string name="weather_snow">Nieve</string>
+    <string name="weather_storm">Tormenta</string>
+    <string name="weather_apply">Establecer fondo animado</string>
+    <string name="weather_live_hint">Elegí la pantalla en la vista previa de Android.</string>
+</resources>

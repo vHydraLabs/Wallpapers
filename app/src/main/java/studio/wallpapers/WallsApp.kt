@@ -7,7 +7,8 @@ import studio.wallpapers.images.Images
 import studio.wallpapers.system.WallpaperService
 
 class WallsApp : Application() {
-    val collection: CollectionDao by lazy { Room.databaseBuilder(this, CollectionDb::class.java, "collection.db").build().collection() }
+    val collection: CollectionDao by lazy { Room.databaseBuilder(this, CollectionDb::class.java, "collection.db")
+        .addMigrations(CollectionDb.addHomeCrop).build().collection() }
     private val imageStore = lazy { Images(this) }
     val images by imageStore
 
@@ -16,5 +17,6 @@ class WallsApp : Application() {
         if (imageStore.isInitialized()) images.releaseCachedPreviews()
     }
     val service by lazy { WallpaperService(this, images) }
+    internal val weather by lazy { studio.wallpapers.weather.WeatherRepository(this) }
     val prefs by lazy { EditorPreferences(this) }
 }

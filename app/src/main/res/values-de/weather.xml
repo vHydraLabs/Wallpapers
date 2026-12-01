@@ -1,0 +1,20 @@
+<resources>
+    <string name="weather_title">Wetter</string>
+    <string name="weather_setup_hint">Standort in Wallpapers einrichten</string>
+    <string name="weather_privacy">Für den aktuellen Himmel wird dein ungefährer Standort an Open-Meteo gesendet.</string>
+    <string name="weather_use">Ungefähren Standort verwenden</string>
+    <string name="weather_refresh">Wetter aktualisieren</string>
+    <string name="weather_location_error">Standort nicht verfügbar. Aktiviere den Standort und versuche es erneut.</string>
+    <string name="weather_network_error">Wetter nicht verfügbar. Versuche es mit Internetverbindung erneut.</string>
+    <string name="weather_denied">Erlaube den ungefähren Standort für lokales Wetter.</string>
+    <string name="weather_settings">App-Einstellungen</string>
+    <string name="weather_updated">Wetter vom %1$s</string>
+    <string name="weather_clear">Klar</string>
+    <string name="weather_cloud">Bewölkt</string>
+    <string name="weather_fog">Nebel</string>
+    <string name="weather_rain">Regen</string>
+    <string name="weather_snow">Schnee</string>
+    <string name="weather_storm">Gewitter</string>
+    <string name="weather_apply">Live-Hintergrund festlegen</string>
+    <string name="weather_live_hint">Wähle den Bildschirm in der Android-Vorschau.</string>
+</resources>

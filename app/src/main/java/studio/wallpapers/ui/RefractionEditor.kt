@@ -5,6 +5,8 @@ import android.content.res.ColorStateList
 import android.widget.SeekBar
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
@@ -39,11 +41,14 @@ internal fun RefractionEditor(model: LibraryModel, saved: AppearanceSettings, se
     val context = androidx.compose.ui.platform.LocalContext.current
     val scene = rememberBackdrop()
     val settings = AppearanceSettings(intensity, edge, style)
-    CompositionLocalProvider(LocalAppearance provides settings) {
+    ControlTheme(settings) {
+        val colors = LocalControls.current
         Box(Modifier.fillMaxSize().background(Night)) {
             Box(Modifier.fillMaxSize().capture(scene)) {
                 Ambient(Modifier.fillMaxSize())
-                if (selected != null) {
+                if (selected != null && studio.wallpapers.weather.isSky(selected.id)) {
+                    WeatherSky(model, Modifier.fillMaxSize(), animate = false, id=selected.id)
+                } else if (selected != null) {
                     Photograph(selected, photo(model, selected, 960), Modifier.fillMaxSize())
                 } else {
                     // Reference lines make the lens displacement visible before the first import.
@@ -65,7 +70,7 @@ internal fun RefractionEditor(model: LibraryModel, saved: AppearanceSettings, se
                     AppSurface(scene, Modifier.size(46.dp), onClick = { model.setOpticsOpen(false) }) {
                         Glyph(Symbol.Close, context.getString(R.string.cancel))
                     }
-                    AppSurface(scene, Modifier.height(46.dp), onClick = { model.saveOptics(settings) }) {
+                    AppSurface(scene, Modifier.height(46.dp), onClick = { model.saveOptics(settings) }, primary=true) {
                         Label(context.getString(R.string.save), modifier = Modifier.padding(horizontal = 20.dp), shadow = true)
                     }
                 }
@@ -81,13 +86,26 @@ internal fun RefractionEditor(model: LibraryModel, saved: AppearanceSettings, se
                         Box(Modifier.fillMaxWidth().height(46.dp).clickable { model.showLanguages(true) },
                             contentAlignment = Alignment.CenterStart) { Label(context.getString(R.string.language)) }
                         Column(Modifier.selectableGroup()) {
-                            SurfaceStyle.entries.forEach { option ->
-                                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            SurfaceStyle.entries.forEachIndexed { index, option ->
+                                val chosen = style == option
+                                val themed = style != SurfaceStyle.LIQUID_GLASS
+                                val shape = if (style == SurfaceStyle.MATERIAL_EXPRESSIVE) RoundedCornerShape(
+                                    topStart=if (index==0) 20.dp else 5.dp, topEnd=if (index==0) 20.dp else 5.dp,
+                                    bottomStart=if (index==SurfaceStyle.entries.lastIndex) 20.dp else 5.dp,
+                                    bottomEnd=if (index==SurfaceStyle.entries.lastIndex) 20.dp else 5.dp)
+                                    else RoundedCornerShape(16.dp)
+                                val fill = if (chosen) colors.tonal else colors.canvas.copy(alpha=.62f)
+                                val row = if (themed) Modifier.clip(shape).background(fill) else Modifier
+                                Row(Modifier.fillMaxWidth().padding(vertical=if (themed) 1.dp else 0.dp)
+                                    .then(row).heightIn(min = 48.dp)
                                     .selectable(style == option, role = Role.RadioButton) { style = option },
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Label(option.title)
-                                    if (style == option) Glyph(Symbol.Check, size = 18.dp)
+                                    Label(option.title, color=if (themed && chosen) colors.onTonal else colors.text,
+                                        modifier=Modifier.padding(start=if (themed) 16.dp else 0.dp))
+                                    if (chosen) Box(Modifier.padding(end=if (themed) 14.dp else 0.dp)) {
+                                        Glyph(Symbol.Check, size = 18.dp,tint=if (style == SurfaceStyle.XIAOMI_HYPEROS) colors.primary else if (themed) colors.onTonal else colors.text)
+                                    }
                                 }
                             }
                         }

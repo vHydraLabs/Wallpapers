@@ -10,6 +10,10 @@ import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.io.Serializable
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+data class PhotoCrop(val x: Float, val y: Float, val scale: Float) : Serializable
 
 @Entity(tableName = "wallpapers")
 data class Wallpaper(
@@ -23,8 +27,26 @@ data class Wallpaper(
     val zoom: Float = 1f,
     val homePreview: Boolean = false,
     val selected: Boolean = false,
-    val fileName: String = id
-) : Serializable
+    val fileName: String = id,
+    @Embedded(prefix = "home_") val homeCrop: PhotoCrop? = null
+) : Serializable {
+    private companion object {
+        // Keep photo drafts saved by Android before the optional home crop was introduced.
+        private const val serialVersionUID: Long = -137937605654844419L
+    }
+
+    fun cropFor(home: Boolean): PhotoCrop = if (home && homeCrop != null) homeCrop else PhotoCrop(centerX, centerY, zoom)
+
+    fun withCrop(home: Boolean, crop: PhotoCrop): Wallpaper =
+        if (home && homeCrop != null) copy(homeCrop = crop)
+        else copy(centerX = crop.x, centerY = crop.y, zoom = crop.scale)
+
+    fun toggleDiptych(): Wallpaper {
+        val active = cropFor(homePreview)
+        return if (homeCrop == null) copy(homeCrop = active)
+        else copy(centerX=active.x, centerY=active.y, zoom=active.scale, homeCrop=null)
+    }
+}
 
 @Dao
 abstract class CollectionDao {
@@ -50,16 +72,26 @@ abstract class CollectionDao {
     }
 }
 
-@Database(entities = [Wallpaper::class], version = 1, exportSchema = false)
+@Database(entities = [Wallpaper::class], version = 2, exportSchema = false)
 abstract class CollectionDb : RoomDatabase() {
     abstract fun collection(): CollectionDao
+
+    companion object {
+        val addHomeCrop = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (column in listOf("home_x", "home_y", "home_scale")) {
+                    db.execSQL("ALTER TABLE wallpapers ADD COLUMN " + column + " REAL")
+                }
+            }
+        }
+    }
 }
 
 private val Context.preferences by preferencesDataStore("editor")
 enum class SurfaceStyle(val title: String) {
     LIQUID_GLASS("Liquid Glass"),
     MATERIAL_EXPRESSIVE("Material 3 Expressive"),
-    XIAOMI_HYPEROS("Xiaomi HyperOS")
+    XIAOMI_HYPEROS("Xiaomi HyperOS 4")
 }
 
 data class AppearanceSettings(

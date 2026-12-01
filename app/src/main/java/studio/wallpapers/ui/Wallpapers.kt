@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.unit.*
@@ -28,7 +29,7 @@ import kotlin.math.roundToInt
 fun Wallpapers(model: LibraryModel) {
     val saved by model.appearance.collectAsStateWithLifecycle(initialValue = null)
     saved?.let { appearance ->
-        CompositionLocalProvider(LocalAppearance provides appearance) {
+        ControlTheme(appearance) {
             WallpaperContent(model, appearance)
         }
     }
@@ -40,6 +41,7 @@ private fun WallpaperContent(model: LibraryModel, appearance: AppearanceSettings
     val setup by model.setupComplete.collectAsStateWithLifecycle(initialValue = null)
     val languageOpen by model.languageOpen.collectAsStateWithLifecycle()
     if (setup != true || languageOpen) {
+        SystemBarInk(LocalControls.current.canvas.luminance() > .5f)
         if (setup != null) LanguageSetup(model, canCancel = setup == true)
         return
     }
@@ -66,19 +68,25 @@ private fun WallpaperContent(model: LibraryModel, appearance: AppearanceSettings
         selected != null -> Screen.Actions
         else -> Screen.Collection
     }
+    SystemBarInk(screen == Screen.Collection && LocalControls.current.canvas.luminance() > .5f)
     LaunchedEffect(screen) { (context as? studio.wallpapers.MainActivity)?.boostTransition() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(model::importPhoto) }
     val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        model.closeDetail()
-        model.message = if (it.resultCode==Activity.RESULT_CANCELED) context.getString(R.string.editor_closed) else context.getString(R.string.editor_return)
+        model.editorFinished(it.resultCode == Activity.RESULT_OK)
     }
     LaunchedEffect(model) {
         for (intent in model.systemIntents) {
             try {
-                Toast.makeText(context,context.getString(R.string.editor_hint),Toast.LENGTH_LONG).show()
-                confirm.launch(intent)
-            } catch (_: ActivityNotFoundException) { model.message=context.getString(R.string.no_editor) }
-              catch (_: SecurityException) { model.message=context.getString(R.string.editor_blocked) }
+                val live = intent.action == android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER
+                Toast.makeText(context,model.systemHint(live),Toast.LENGTH_LONG).show()
+                if (live) {
+                    try { confirm.launch(intent) }
+                    catch (_: ActivityNotFoundException) {
+                        confirm.launch(android.content.Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
+                    }
+                } else confirm.launch(intent)
+            } catch (_: ActivityNotFoundException) { model.editorUnavailable(R.string.no_editor) }
+              catch (_: SecurityException) { model.editorUnavailable(R.string.editor_blocked) }
         }
     }
     LaunchedEffect(model.message) {
@@ -105,15 +113,28 @@ private fun WallpaperContent(model: LibraryModel, appearance: AppearanceSettings
                     }
                 }
                 Screen.Optics -> RefractionEditor(model, appearance, wallpapers.firstOrNull { it.selected })
-                Screen.Create, Screen.Editor -> retained(draft)?.let { Editor(model, it, aspect) }
+                Screen.Create, Screen.Editor -> retained(draft)?.let {
+                    if (studio.wallpapers.weather.isSky(it.id)) WeatherEditor(model, it)
+                    else Editor(model, it, aspect)
+                }
                 Screen.Actions -> retained(selected)?.let { Detail(model, it, aspect, target.width, target.height) }
             }
         }
         model.busy?.let { status ->
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.42f)).pointerInput(Unit) {
                 awaitPointerEventScope { while(true) awaitPointerEvent().changes.forEach { it.consume() } }
-            },contentAlignment=Alignment.Center) { Label(status,18.sp,shadow=true) }
+            },contentAlignment=Alignment.Center) { Label(status,18.sp,color=Color.White,shadow=true) }
         }
+    }
+}
+
+@Composable
+private fun SystemBarInk(darkIcons: Boolean) {
+    val activity = LocalContext.current as? Activity ?: return
+    SideEffect {
+        val flags = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+            android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        activity.window.insetsController?.setSystemBarsAppearance(if (darkIcons) flags else 0, flags)
     }
 }
 

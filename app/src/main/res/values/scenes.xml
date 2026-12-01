@@ -1,0 +1,13 @@
+<resources>
+    <string name="night_window">Night rain</string>
+    <string name="window_hint">Tilt the phone to move the lights behind the drops.</string>
+    <string name="try_weather">Try weather</string>
+    <string name="return_live">Back to local weather</string>
+    <string name="drizzle">Drizzle</string>
+    <string name="scene_day">Day</string>
+    <string name="scene_night">Night</string>
+    <string name="split_crops">Separate crops</string>
+    <string name="join_crops">Link crops</string>
+    <string name="pair_confirm">In the Android editor, choose %1$s for this crop.</string>
+    <string name="pair_partial">Lock screen applied. The home screen still needs its crop.</string>
+</resources>

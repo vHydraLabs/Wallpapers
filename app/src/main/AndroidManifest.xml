@@ -1,5 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.SET_WALLPAPER"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-feature android:name="android.hardware.location" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.network" android:required="false"/>
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false"/>
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN"/>
@@ -17,6 +22,17 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity-alias android:name=".WeatherSettingsActivity" android:targetActivity=".MainActivity" android:exported="true" android:label="@string/weather_title"/>
+        <service android:name=".weather.NightRainService" android:label="@string/night_window"
+            android:exported="true" android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/></intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/night_window"/>
+        </service>
+        <service android:name=".weather.LiveSkyService" android:label="@string/weather_title"
+            android:exported="true" android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/></intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/weather_wallpaper"/>
+        </service>
         <receiver android:name=".widget.InvisibleWidget" android:label="@string/widget_name" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/invisible_widget"/>

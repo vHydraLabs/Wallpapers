@@ -1,0 +1,13 @@
+<resources>
+    <string name="night_window">Lluvia nocturna</string>
+    <string name="window_hint">Incliná el teléfono para mover las luces detrás de las gotas.</string>
+    <string name="try_weather">Probar clima</string>
+    <string name="return_live">Volver al clima local</string>
+    <string name="drizzle">Llovizna</string>
+    <string name="scene_day">Día</string>
+    <string name="scene_night">Noche</string>
+    <string name="split_crops">Separar encuadres</string>
+    <string name="join_crops">Unir encuadres</string>
+    <string name="pair_confirm">En el editor de Android, elegí %1$s para este encuadre.</string>
+    <string name="pair_partial">Se aplicó el bloqueo. Falta aplicar el encuadre de inicio.</string>
+</resources>

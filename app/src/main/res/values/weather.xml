@@ -1,0 +1,20 @@
+<resources>
+    <string name="weather_title">Weather</string>
+    <string name="weather_setup_hint">Open Wallpapers to set your location</string>
+    <string name="weather_privacy">Your approximate area is sent to Open-Meteo to update the sky.</string>
+    <string name="weather_use">Use my approximate location</string>
+    <string name="weather_refresh">Update weather</string>
+    <string name="weather_location_error">Could not get a location. Turn on device location and try again.</string>
+    <string name="weather_network_error">Weather is unavailable. Try again when online.</string>
+    <string name="weather_denied">Allow approximate location to use local weather.</string>
+    <string name="weather_settings">App settings</string>
+    <string name="weather_updated">Weather as of %1$s</string>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_cloud">Cloudy</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_storm">Thunderstorm</string>
+    <string name="weather_apply">Set live wallpaper</string>
+    <string name="weather_live_hint">Choose the available screen in the Android wallpaper preview.</string>
+</resources>

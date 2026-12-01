@@ -1,0 +1,20 @@
+<resources>
+    <string name="weather_title">Погода</string>
+    <string name="weather_setup_hint">Настройте местоположение в Wallpapers</string>
+    <string name="weather_privacy">Для обновления неба в Open-Meteo передаётся примерное местоположение.</string>
+    <string name="weather_use">Использовать примерное местоположение</string>
+    <string name="weather_refresh">Обновить погоду</string>
+    <string name="weather_location_error">Не удалось определить местоположение. Включите геолокацию и повторите попытку.</string>
+    <string name="weather_network_error">Погода недоступна. Проверьте подключение и попробуйте снова.</string>
+    <string name="weather_denied">Разрешите доступ к примерному местоположению для местной погоды.</string>
+    <string name="weather_settings">Настройки приложения</string>
+    <string name="weather_updated">Погода на %1$s</string>
+    <string name="weather_clear">Ясно</string>
+    <string name="weather_cloud">Облачно</string>
+    <string name="weather_fog">Туман</string>
+    <string name="weather_rain">Дождь</string>
+    <string name="weather_snow">Снег</string>
+    <string name="weather_storm">Гроза</string>
+    <string name="weather_apply">Установить живые обои</string>
+    <string name="weather_live_hint">Выберите экран в системном окне предпросмотра.</string>
+</resources>

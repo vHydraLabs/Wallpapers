@@ -1,0 +1,13 @@
+uniform shader sky;
+uniform float2 extent;
+uniform float daylight;
+
+// Short exposures of moving water carry the light from the scene through which it falls.
+half4 main(float2 p) {
+    float2 lo = float2(.5);
+    float2 hi = extent - lo;
+    float3 nearLight = float3(sky.eval(clamp(p + extent.y * float2(.004, -.012), lo, hi)).rgb);
+    float3 farLight = float3(sky.eval(clamp(p + extent.y * float2(-.023, .068), lo, hi)).rgb);
+    float3 ambient = mix(float3(.22, .235, .25), float3(.61, .65, .67), daylight);
+    return half4(half3(clamp(nearLight * .42 + farLight * .81 + ambient * .56, 0., 1.)), 1.);
+}

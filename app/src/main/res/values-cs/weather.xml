@@ -1,0 +1,20 @@
+<resources>
+    <string name="weather_title">Počasí</string>
+    <string name="weather_setup_hint">Nastavte polohu v aplikaci Wallpapers</string>
+    <string name="weather_privacy">Pro aktualizaci oblohy se službě Open-Meteo odešle vaše přibližná poloha.</string>
+    <string name="weather_use">Použít přibližnou polohu</string>
+    <string name="weather_refresh">Aktualizovat počasí</string>
+    <string name="weather_location_error">Polohu se nepodařilo určit. Zapněte polohu a zkuste to znovu.</string>
+    <string name="weather_network_error">Počasí není dostupné. Zkuste to znovu po připojení.</string>
+    <string name="weather_denied">Povolte přibližnou polohu pro místní počasí.</string>
+    <string name="weather_settings">Nastavení aplikace</string>
+    <string name="weather_updated">Počasí k %1$s</string>
+    <string name="weather_clear">Jasno</string>
+    <string name="weather_cloud">Oblačno</string>
+    <string name="weather_fog">Mlha</string>
+    <string name="weather_rain">Déšť</string>
+    <string name="weather_snow">Sníh</string>
+    <string name="weather_storm">Bouřka</string>
+    <string name="weather_apply">Nastavit živou tapetu</string>
+    <string name="weather_live_hint">V náhledu systému Android vyberte dostupnou obrazovku.</string>
+</resources>

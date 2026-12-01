@@ -14,11 +14,12 @@ internal val LocalSurfaceInk = staticCompositionLocalOf { Color.Unspecified }
 @Composable
 internal fun AppSurface(
     scene: Backdrop, modifier: Modifier = Modifier, material: GlassMaterial = GlassMaterial(),
-    onClick: (() -> Unit)? = null, followsFinger: Boolean = true, content: @Composable BoxScope.() -> Unit
+    onClick: (() -> Unit)? = null, followsFinger: Boolean = true, primary: Boolean = false,
+    content: @Composable BoxScope.() -> Unit
 ) {
     when (LocalAppearance.current.style) {
         SurfaceStyle.LIQUID_GLASS -> LiquidGlass(scene, modifier, material, onClick, followsFinger, content)
-        SurfaceStyle.MATERIAL_EXPRESSIVE -> ExpressiveSurface(scene, modifier, onClick, content)
-        SurfaceStyle.XIAOMI_HYPEROS -> HyperSurface(scene, modifier, onClick, content)
+        SurfaceStyle.MATERIAL_EXPRESSIVE -> ExpressiveSurface(scene, modifier, onClick, primary, content)
+        SurfaceStyle.XIAOMI_HYPEROS -> HyperSurface(scene, modifier, onClick, primary, content)
     }
 }
